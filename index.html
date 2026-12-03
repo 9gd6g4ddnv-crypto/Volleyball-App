@@ -4,13 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Netzkante Volleyball</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Netzkante">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#123a66">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -163,8 +156,32 @@ label.f > span{color:var(--mute)}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel)}
 .mrow .res{font:700 24px/1 var(--cond)}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 7px;border-radius:6px;background:var(--panel2);color:var(--mute);margin-left:6px}
-.lineup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.lineup label{font-size:13px}
+.lu-wrap{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;margin-top:12px;align-items:start}
+.lu-board{position:relative;background:var(--court);border-radius:14px;padding:24px 10px 10px}
+.lu-board::before{content:'';position:absolute;left:0;right:0;top:0;height:14px;border-radius:14px 14px 0 0;background:repeating-linear-gradient(90deg,#15181d 0 5px,#3a3f47 5px 7px);border-bottom:3px solid #f4f4f0}
+.lu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lu-grid .three{grid-column:1/-1;height:0;border-top:2px dashed rgba(255,255,255,.75);margin:2px 0}
+.lu-side{display:grid;gap:12px}
+.lu-slot{position:relative;min-height:104px;border-radius:12px;border:2px dashed rgba(255,255,255,.85);background:rgba(255,255,255,.12);display:grid;place-items:center;padding:22px 6px 8px}
+.lu-slot.full{border-style:solid;border-color:rgba(255,255,255,.35)}
+.lu-slot.over,.lu-bench.over{outline:3px solid var(--ball);outline-offset:2px;background:rgba(255,199,44,.25)}
+.lu-slot .lp{position:absolute;top:3px;left:8px;font:700 17px/1.2 var(--cond);color:#fff}
+.lu-slot .srvb{position:absolute;top:4px;right:6px;font-size:13px;font-weight:700;background:var(--ball);color:#10161f;border-radius:6px;padding:0 6px}
+.lu-slot.lib{background:color-mix(in srgb,#2ec4b6 16%,var(--panel));border-color:#2ec4b6}
+.lu-slot.lib .lp{color:var(--ink);font-size:15px}
+.lu-empty{font-size:14px;font-weight:600;color:rgba(255,255,255,.85)}
+.lu-slot.lib .lu-empty{color:var(--mute)}
+.lu-info{margin-top:10px;font-size:15px}
+.lu-bench{display:flex;flex-wrap:wrap;gap:8px;min-height:96px;padding:8px;border-radius:12px;border:2px dashed var(--line);background:var(--panel);align-content:flex-start}
+.pcard{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:#fff;color:#0e2a4f;border:1px solid #c9d2de;border-radius:10px;padding:6px 8px;width:96px;display:grid;justify-items:center;gap:1px;box-shadow:0 2px 6px rgba(0,0,0,.18);text-align:center}
+.pcard b{font:700 26px/1 var(--cond)}
+.pcard span{font-size:13px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard small{font-size:13px;opacity:.75}
+.pcard.lib{background:#2ec4b6;color:#062b28;border-color:#0b4f49}
+.pcard.sel{outline:3px solid var(--ball);outline-offset:2px}
+.pcard.dragging{opacity:.3}
+.pcard.ghost{position:fixed;left:0;top:0;z-index:70;pointer-events:none;box-shadow:0 12px 28px rgba(0,0,0,.35);opacity:.95}
+.lu-grid .pcard{width:100%;max-width:120px}
 
 /* Auswertung */
 .stats{display:grid;gap:12px}
@@ -225,7 +242,8 @@ ol.steps{margin:6px 0 0;padding-left:20px;font-size:14px;display:grid;gap:4px}
   .tabs button{flex:1;padding:0 8px}
   .rotrow{grid-template-columns:54px minmax(0,1fr) minmax(0,1fr) 46px;gap:6px}
   .prow{grid-template-columns:58px minmax(0,1fr) 92px 44px}
-  .lineup{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lu-wrap{grid-template-columns:minmax(0,1fr)}
+  .pcard{width:84px}
   .endrow{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -547,30 +565,49 @@ const Core = (() => {
     return { id: uid(), date: o.date, opp: o.opp || 'Gegner', home: o.home !== false, comp: o.comp || '',
       cfg: { win: o.win || 3, pts: o.pts || 25, tie: o.tie || 15 }, sets: [], done: false, winner: null, updatedAt: Date.now() };
   }
+  const LETTER = { Z: 'Z', D: 'D', A1: 'A', A2: 'A', M1: 'M', M2: 'M', A: 'A', M: 'M', L: 'L' };
   function startSet(m, o) {
-    m.sets.push({ k0: o.k0, lineup: o.lineup.slice(), libero: o.libero || null, serve: o.serve, ev: [], cur: null, done: false, winner: null });
+    const set = { lineup: o.lineup.slice(), roles: (o.roles || []).slice(0, 6), libero: o.libero || null, serve: o.serve, ev: [], cur: null, done: false, winner: null };
+    if (o.k0) set.k0 = o.k0;
+    m.sets.push(set);
+  }
+  // Rollen der sechs Startplätze: gespeichert (neu) oder aus dem Start-Läufer (ältere Spieltage)
+  function slotRoles(set) {
+    if (set.roles && set.roles.length === 6) return set.roles.map(r => LETTER[r] || r || '');
+    const R = rot(set.k0 || 1); return [1, 2, 3, 4, 5, 6].map(p => LETTER[R.at[p]]);
+  }
+  // Aufstellung aus dem Kader im Läufersystem (für Demo-Spiele)
+  function autoLineup(players, k) {
+    const by = pos => players.filter(p => p.pos === pos).map(p => p.id);
+    const A = by('A'), M = by('M'), L = by('L');
+    const pick = { Z: by('Z')[0], D: by('D')[0], A1: A[0], A2: A[1], M1: M[0], M2: M[1] };
+    const used = new Set(Object.values(pick).filter(Boolean));
+    const rest = players.map(p => p.id).filter(id => !used.has(id) && !L.includes(id));
+    for (const r of ORDER) if (!pick[r]) pick[r] = rest.shift() || null;
+    const R = rot(k), posOf = {}; players.forEach(p => { posOf[p.id] = p.pos; });
+    const lineup = [1, 2, 3, 4, 5, 6].map(p => pick[R.at[p]]);
+    return { lineup, roles: lineup.map((id, i) => LETTER[posOf[id]] || LETTER[R.at[i + 1]]), libero: L[0] || null };
   }
   const setTarget = (m, si) => si === m.cfg.win * 2 - 2 ? m.cfg.tie : m.cfg.pts;
   function setsWon(m) { let us = 0, them = 0; for (const s of m.sets) if (s.done) { if (s.winner === 'us') us++; else them++; } return { us, them }; }
   function setState(m, si) {
     const set = m.sets[si];
     let us = 0, them = 0, serving = set.serve, rc = 0, subs = 0, toU = 0, toT = 0;
-    const cur = set.lineup.slice();
+    const cur = set.lineup.slice(), roles = slotRoles(set);
     for (const e of set.ev) {
       if (e.t === 'r') { if (e.w === 'us') { us++; if (serving === 'them') rc++; serving = 'us'; } else { them++; serving = 'them'; } }
-      else if (e.t === 'sub') { cur[e.slot] = e.p; subs++; }
+      else if (e.t === 'sub') { cur[e.slot] = e.p; subs++; if (e.role && e.role !== 'L') roles[e.slot] = LETTER[e.role] || e.role; }
       else if (e.t === 'to') { if (e.side === 'us') toU++; else toT++; }
     }
-    const R = rot(set.k0), roles = [];
-    for (let i = 0; i < 6; i++) roles[i] = R.at[i + 1];
     const posOfSlot = i => ((i - rc) % 6 + 6) % 6 + 1;
     const court = {};
     for (let i = 0; i < 6; i++) {
       const p = posOfSlot(i); let pid = cur[i], role = roles[i], lib = false;
-      if ((role === 'M1' || role === 'M2') && !isFront(p) && set.libero && !(p === 1 && serving === 'us')) { pid = set.libero; lib = true; role = 'L'; }
+      if (role === 'M' && !isFront(p) && set.libero && !(p === 1 && serving === 'us')) { pid = set.libero; lib = true; role = 'L'; }
       court[p] = { pid, slot: i, role, lib };
     }
-    return { us, them, serving, rc, cur, roles, court, laeufer: posOfSlot(roles.indexOf('Z')), subs, toU, toT };
+    const zi = roles.indexOf('Z');
+    return { us, them, serving, rc, cur, roles, court, laeufer: zi >= 0 ? posOfSlot(zi) : null, subs, toU, toT };
   }
   function winnerOf(code, v) {
     if (code === 'S') return v === 0 ? 'them' : v === 3 ? 'us' : null;
@@ -668,16 +705,16 @@ const Core = (() => {
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function demoMatch(team, seed, opp, date) {
     const R = rng(seed), pick = a => a[Math.floor(R() * a.length)];
-    const lu = team.lineup;
     const m = newMatch({ opp, date, home: R() < 0.5, win: team.cfg ? team.cfg.win : 3 });
     m.demo = true;
     const bias = { 1: -0.09, 2: 0.03, 3: 0.05, 4: -0.06, 5: 0.0, 6: 0.02 };
     const k0 = 1 + Math.floor(R() * 6);
     let serve = R() < 0.5 ? 'us' : 'them';
-    const lineupFor = k => { const r = rot(k); return [1, 2, 3, 4, 5, 6].map(p => lu[r.at[p]]); };
+
     let guard = 0;
     while (!m.done && guard++ < 6) {
-      startSet(m, { k0, lineup: lineupFor(k0), libero: lu.L, serve });
+      const au = autoLineup(team.players, k0);
+      startSet(m, { lineup: au.lineup, roles: au.roles, libero: au.libero, serve });
       const set = m.sets[m.sets.length - 1];
       let n = 0;
       while (!set.done && n++ < 120) simRally(m, R, pick, bias);
@@ -691,7 +728,7 @@ const Core = (() => {
     const on = p => C[p].pid;
     const front = [2, 3, 4].map(p => C[p]).filter(c => c.role !== 'Z');
     const back = [1, 5, 6].map(p => C[p]);
-    const hitters = () => { const h = front.map(c => c.pid); const ab = back.find(c => c.role === 'A1' || c.role === 'A2'); if (ab && R() < 0.25) return ab.pid; return pick(h); };
+    const hitters = () => { const h = front.map(c => c.pid); const ab = back.find(c => c.role === 'A'); if (ab && R() < 0.25) return ab.pid; return pick(h); };
     let depth = 0;
     const attack = q => {
       if (depth++ > 6) { act(m, null, 'X', R() < 0.5 ? 'up' : 'op'); return; }
@@ -718,7 +755,7 @@ const Core = (() => {
       act(m, srv, 'S', r < 0.5 ? 2 : 1); defend();
     } else {
       if (R() < 0.08) return void act(m, null, 'X', 'oe');
-      const rc = [1, 5, 6, 2, 3, 4].map(p => C[p]).filter(c => c.role === 'L' || c.role === 'A1' || c.role === 'A2');
+      const rc = [1, 5, 6, 2, 3, 4].map(p => C[p]).filter(c => c.role === 'L' || c.role === 'A');
       const who = (pick(rc) || C[6]).pid;
       const q = R() - (rb < 0 ? 0.08 : 0);
       const v = q < 0.07 ? 0 : q < 0.3 ? 1 : q < 0.66 ? 2 : 3;
@@ -743,7 +780,7 @@ const Core = (() => {
   }
 
   return { ORDER, ROLE_LONG, ROLE_ABBR, ROMAN, SITS, isFront, rot, slots, posOfRole, build, note, overlap, blockInfo, attackerOf, eyeFor, sightBlocked,
-    uid, newMatch, startSet, setState, setsWon, act, undo, phase, aggregate, derive, teamStats, emptyStats, demoMatch, csvPlayers, RECEIVE, basePos };
+    uid, newMatch, startSet, setState, autoLineup, slotRoles, setsWon, act, undo, phase, aggregate, derive, teamStats, emptyStats, demoMatch, csvPlayers, RECEIVE, basePos };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 
@@ -1187,10 +1224,7 @@ const Board = (() => {
   function defaultTeam() {
     const P = [['3', 'Alex', 'Z'], ['11', 'Robin', 'D'], ['7', 'Kim', 'A'], ['14', 'Luca', 'A'], ['9', 'Sam', 'M'], ['12', 'Toni', 'M'], ['5', 'Mika', 'L'], ['8', 'Jona', 'A'], ['15', 'Charlie', 'M'], ['2', 'Nic', 'Z']]
       .map(([nr, name, pos]) => ({ id: Core.uid(), nr, name, pos }));
-    const by = n => P.find(p => p.nr === n).id;
-    return { name: 'Mein Team', sample: true, players: P,
-      lineup: { Z: by('3'), A1: by('7'), M1: by('9'), D: by('11'), A2: by('14'), M2: by('12'), L: by('5') },
-      cfg: { netH: 2.43, win: 3, pts: 25, tie: 15 }, updatedAt: 0 };
+    return { name: 'Mein Team', sample: true, players: P, cfg: { netH: 2.43, win: 3, pts: 25, tie: 15 }, updatedAt: 0 };
   }
   const S = LS.get(KEY) || {};
   if (!S.team) S.team = defaultTeam();
@@ -1526,16 +1560,59 @@ const Board = (() => {
 
   // ======================= SPIELTAG =======================
   const curMatch = () => UI.match && S.matches[UI.match] ? S.matches[UI.match] : null;
-  function lineupFromTeam(k) { const r = Core.rot(k); return [1, 2, 3, 4, 5, 6].map(p => S.team.lineup[r.at[p]] || null); }
   function defaultSetup(m) {
     const prev = m.sets[m.sets.length - 1];
-    if (prev) return { k0: prev.k0, lineup: prev.lineup.slice(), libero: prev.libero, serve: prev.serve === 'us' ? 'them' : 'us' };
-    return { k0: 1, lineup: lineupFromTeam(1), libero: S.team.lineup.L || null, serve: 'us' };
+    return { lineup: [null, null, null, null, null, null], libero: null, serve: prev ? (prev.serve === 'us' ? 'them' : 'us') : 'us', sel: null };
   }
-  function reorderLineup(su, k1) {
-    const r0 = Core.rot(su.k0), r1 = Core.rot(k1), byRole = {};
-    for (let p = 1; p <= 6; p++) byRole[r0.at[p]] = su.lineup[p - 1];
-    su.lineup = [1, 2, 3, 4, 5, 6].map(p => byRole[r1.at[p]] || null); su.k0 = k1;
+  const posOfPlayer = (id, m) => { const p = player(id, m); return p ? p.pos : ''; };
+  const POS_WORD = { Z: 'Zuspieler', D: 'Diagonal', A: 'Außen', M: 'Mitte', L: 'Libero' };
+  function luPlace(pid, from, to) {
+    const su = Sp.setup; if (!su || !pid) return;
+    const m = curMatch(), p = player(pid, m);
+    const take = () => { if (from === 'L') su.libero = null; else if (from !== 'bench' && from != null) su.lineup[+from] = null; };
+    if (to === 'bench') take();
+    else if (to === 'L') { if (from === 'L') return; take(); su.libero = pid; }
+    else {
+      const i = +to;
+      if (p && p.pos === 'L') { su.sel = null; renderSpiel(); toast('Ein Libero darf nicht in der Startaufstellung stehen – zieh ihn auf das Libero-Feld.'); return; }
+      const prev = su.lineup[i];
+      if (from === 'bench' || from == null) su.lineup[i] = pid;
+      else if (from === 'L') { su.libero = null; su.lineup[i] = pid; }
+      else { const j = +from; if (j === i) { su.sel = null; renderSpiel(); return; } su.lineup[j] = prev || null; su.lineup[i] = pid; }
+    }
+    su.sel = null; renderSpiel();
+  }
+  const luFrom = pid => { const su = Sp.setup; if (su.libero === pid) return 'L'; const i = su.lineup.indexOf(pid); return i >= 0 ? String(i) : 'bench'; };
+  function bindLineup() {
+    const root = $('#lu'); if (!root) return;
+    let d = null;
+    const clear = () => { $$('.over', root).forEach(x => x.classList.remove('over')); };
+    root.addEventListener('pointerdown', e => {
+      const c = e.target.closest('.pcard'); if (!c || (e.button && e.button !== 0)) return;
+      d = { pid: c.dataset.pid, from: c.dataset.from, sx: e.clientX, sy: e.clientY, el: c, ghost: null, moved: false };
+      try { c.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+    });
+    root.addEventListener('pointermove', e => {
+      if (!d) return;
+      if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 8) return;
+      if (!d.moved) { d.moved = true; const r = d.el.getBoundingClientRect(); d.ox = e.clientX - r.left; d.oy = e.clientY - r.top; d.ghost = d.el.cloneNode(true); d.ghost.classList.add('ghost'); d.ghost.style.width = r.width + 'px'; document.body.appendChild(d.ghost); d.el.classList.add('dragging'); }
+      d.ghost.style.transform = `translate(${e.clientX - d.ox}px, ${e.clientY - d.oy}px)`;
+      clear(); const t = document.elementFromPoint(e.clientX, e.clientY), sl = t && t.closest('#lu [data-slot]'); if (sl) sl.classList.add('over');
+    });
+    const end = e => {
+      if (!d) return; const dd = d; d = null; clear();
+      if (dd.ghost) dd.ghost.remove(); dd.el.classList.remove('dragging');
+      if (!dd.moved) {               // Antippen: auswählen bzw. ausgewählten Spieler hierher setzen
+        const su = Sp.setup;
+        if (su.sel && su.sel !== dd.pid && dd.from !== 'bench') luPlace(su.sel, luFrom(su.sel), dd.from);
+        else { su.sel = su.sel === dd.pid ? null : dd.pid; renderSpiel(); }
+        return;
+      }
+      if (e.type === 'pointercancel') return;
+      const t = document.elementFromPoint(e.clientX, e.clientY), sl = t && t.closest('#lu [data-slot]');
+      if (sl) luPlace(dd.pid, dd.from, sl.dataset.slot);
+    };
+    root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
   }
   function scoreboardHTML(m) {
     const si = m.sets.length - 1, sw = Core.setsWon(m);
@@ -1549,7 +1626,7 @@ const Board = (() => {
     const tile = p => {
       const c = st.court[p], pl = player(c.pid, m), sel = Sp.sel === c.pid;
       const cls = ['tile', c.lib ? 'lib' : '', hi.has(p) ? 'hi' : '', sel ? 'sel' : ''].join(' ');
-      return `<button class="${cls}" data-a="tile" data-v="${esc(c.pid)}" aria-pressed="${sel}"><b>${esc(pl ? pl.nr : '?')}</b><span>${esc(pl ? pl.name : '–')}</span><small>${Core.ROMAN[p]} · ${Core.ROLE_ABBR[c.role] || ''}</small></button>`;
+      return `<button class="${cls}" data-a="tile" data-v="${esc(c.pid)}" aria-pressed="${sel}"><b>${esc(pl ? pl.nr : '?')}</b><span>${esc(pl ? pl.name : '–')}</span><small>${Core.ROMAN[p]}${c.role ? ' · ' + c.role : ''}</small></button>`;
     };
     return `<div class="ct" aria-label="Aufstellung auf dem Feld">${[4, 3, 2].map(tile).join('')}<div class="three"></div>${[5, 6, 1].map(tile).join('')}</div>`;
   }
@@ -1561,7 +1638,7 @@ const Board = (() => {
     const si = m.sets.length - 1; if (si < 0) return '';
     const set = m.sets[si], rows = []; let us = 0, them = 0;
     for (const e of set.ev) {
-      if (e.t === 'r') { if (e.w === 'us') us++; else them++; rows.push(`<div><b class="${e.w === 'us' ? 'w' : 'l'}">${us}:${them}</b>L${e.rot} · ${e.a.map(a => esc(actText(a, m))).join(' → ') || (e.w === 'us' ? 'Punkt' : 'Punkt Gegner')}</div>`); }
+      if (e.t === 'r') { if (e.w === 'us') us++; else them++; rows.push(`<div><b class="${e.w === 'us' ? 'w' : 'l'}">${us}:${them}</b>${e.rot ? 'L' + e.rot + ' · ' : ''}${e.a.map(a => esc(actText(a, m))).join(' → ') || (e.w === 'us' ? 'Punkt' : 'Punkt Gegner')}</div>`); }
       else if (e.t === 'sub') rows.push(`<div>Wechsel: ${esc(pnm(e.p, m))} kommt</div>`);
       else if (e.t === 'to') rows.push(`<div>Auszeit ${e.side === 'us' ? esc(S.team.name) : esc(m.opp)}</div>`);
     }
@@ -1593,16 +1670,25 @@ const Board = (() => {
   }
   function setupHTML(m) {
     if (!Sp.setup || Sp.setup.mid !== m.id || Sp.setup.n !== m.sets.length) Sp.setup = Object.assign(defaultSetup(m), { mid: m.id, n: m.sets.length });
-    const su = Sp.setup, r = Core.rot(su.k0);
-    const opts = sel => `<option value="">–</option>` + S.team.players.map(p => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>#${esc(p.nr)} ${esc(p.name)} (${esc(p.pos)})</option>`).join('');
-    let h = `<div class="card"><h2 style="font-size:28px">Satz ${m.sets.length + 1} – Aufstellung</h2><p class="hint" style="margin-top:4px">Wie auf dem Aufstellungszettel: wer steht zu Satzbeginn auf welcher Position?</p>
-      <p class="cap">Start-Läufer (Zuspieler auf Position)</p><div class="seg seg6">${[1, 2, 3, 4, 5, 6].map(k => `<button class="btn num ${su.k0 === k ? 'on' : ''}" data-a="su-k" data-v="${k}">${k}</button>`).join('')}</div>
-      <p class="cap">Positionen</p><div class="lineup">`;
-    for (const p of [4, 3, 2, 5, 6, 1]) h += `<label class="f"><span>Pos. ${Core.ROMAN[p]} · ${Core.ROLE_LONG[r.at[p]]}</span><select data-f="su-p" data-v="${p - 1}">${opts(su.lineup[p - 1])}</select></label>`;
-    h += `</div><div class="grid2" style="margin-top:8px"><label class="f"><span>Libero</span><select data-f="su-l">${opts(su.libero)}</select></label>
-      <div><p class="cap" style="margin:0 0 4px">Erster Aufschlag</p><div class="seg" style="grid-template-columns:1fr 1fr"><button class="btn ${su.serve === 'us' ? 'on' : ''}" data-a="su-s" data-v="us">Wir</button><button class="btn ${su.serve === 'them' ? 'on' : ''}" data-a="su-s" data-v="them">Gegner</button></div></div></div>
-      <div class="row" style="margin-top:12px"><button class="btn pri" data-a="su-go">Satz ${m.sets.length + 1} starten</button>${m.sets.length ? '<button class="btn ghost" data-a="undo">Letzten Ballwechsel zurücknehmen</button>' : ''}</div></div>`;
-    return h;
+    const su = Sp.setup, prev = m.sets[m.sets.length - 1];
+    const card = (id, from) => { const p = player(id, m); if (!p) return ''; return `<div class="pcard${p.pos === 'L' ? ' lib' : ''}${su.sel === id ? ' sel' : ''}" data-pid="${esc(id)}" data-from="${from}" role="button" tabindex="0" aria-label="#${esc(p.nr)} ${esc(p.name)}, ${esc(POS_WORD[p.pos] || p.pos)}"><b>${esc(p.nr || '–')}</b><span>${esc(p.name)}</span><small>${esc(POS_WORD[p.pos] || p.pos)}</small></div>`; };
+    const slot = p => { const i = p - 1, id = su.lineup[i]; return `<div class="lu-slot${id ? ' full' : ''}" data-slot="${i}" data-a="lu-slot" data-v="${i}"><span class="lp">${Core.ROMAN[p]}</span>${p === 1 && su.serve === 'us' ? '<span class="srvb">Aufschlag</span>' : ''}${id ? card(id, String(i)) : '<span class="lu-empty">frei</span>'}</div>`; };
+    const placed = new Set([...su.lineup.filter(Boolean), su.libero].filter(Boolean));
+    const bench = S.team.players.filter(p => !placed.has(p.id));
+    const zi = su.lineup.findIndex(id => id && posOfPlayer(id, m) === 'Z');
+    const nZ = su.lineup.filter(id => id && posOfPlayer(id, m) === 'Z').length;
+    const full = su.lineup.every(Boolean);
+    let info = zi >= 0 ? `<b>Läufer ${zi + 1}</b> – Zuspieler auf Position ${Core.ROMAN[zi + 1]}${nZ > 1 ? ' (zwei Zuspieler aufgestellt; gezählt wird der auf ' + Core.ROMAN[zi + 1] + ')' : ''}.`
+      : 'Noch kein Zuspieler aufgestellt – ohne Zuspieler kann die App den Läufer nicht anzeigen.';
+    if (!su.libero) info += ' Ohne Libero spielen die Mitten auch hinten.';
+    return `<div class="card" id="lu"><h2 style="font-size:28px">Satz ${m.sets.length + 1} – Aufstellung</h2>
+      <p class="hint" style="margin-top:4px">Ziehe die Spieler aus dem Kader auf ihre Startposition, wie auf dem Aufstellungszettel. Alternativ: Spieler antippen, dann Position antippen. Zum Entfernen zurück in den Kader ziehen.</p>
+      <div class="lu-wrap"><div class="lu-board" aria-label="Startaufstellung"><div class="lu-grid">${[4, 3, 2].map(slot).join('')}<div class="three"></div>${[5, 6, 1].map(slot).join('')}</div></div>
+      <div class="lu-side"><div class="lu-slot lib${su.libero ? ' full' : ''}" data-slot="L" data-a="lu-slot" data-v="L"><span class="lp">Libero</span>${su.libero ? card(su.libero, 'L') : '<span class="lu-empty">frei</span>'}</div>
+      <div><p class="cap" style="margin:0 0 4px">Erster Aufschlag</p><div class="seg" style="grid-template-columns:1fr 1fr"><button class="btn ${su.serve === 'us' ? 'on' : ''}" data-a="su-s" data-v="us">Wir</button><button class="btn ${su.serve === 'them' ? 'on' : ''}" data-a="su-s" data-v="them">Gegner</button></div></div></div></div>
+      <p class="lu-info">${info}</p>
+      <p class="cap">Kader${bench.length ? '' : ' – alle eingeteilt'}</p><div class="lu-bench" data-slot="bench" data-a="lu-slot" data-v="bench">${bench.map(p => card(p.id, 'bench')).join('') || '<span class="hint">Zum Entfernen einen Spieler hierher ziehen.</span>'}</div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" data-a="su-go" ${full ? '' : 'disabled'}>Satz ${m.sets.length + 1} starten</button>${prev ? `<button class="btn" data-a="su-copy">Aufstellung aus Satz ${m.sets.length} übernehmen</button>` : ''}${placed.size ? '<button class="btn ghost" data-a="su-clear">Leeren</button>' : ''}${m.sets.length ? '<button class="btn ghost" data-a="undo">Letzten Ballwechsel zurücknehmen</button>' : ''}</div></div>`;
   }
   function setResults(m) { return m.sets.map((s, i) => { const st = Core.setState(m, i); return `${st.us}:${st.them}`; }).join(' · '); }
   function matchHTML(m) {
@@ -1622,13 +1708,13 @@ const Board = (() => {
     const si = m.sets.length - 1, st = Core.setState(m, si), set = m.sets[si];
     const hi = new Set();
     if (ph === 'serve') hi.add(1);
-    if (ph === 'receive') for (let p = 1; p <= 6; p++) { const r = st.court[p].role; if (r === 'L' || r === 'A1' || r === 'A2') hi.add(p); }
+    if (ph === 'receive') for (let p = 1; p <= 6; p++) { const r = st.court[p].role; if (r === 'L' || r === 'A') hi.add(p); }
     if (Sp.sel && !Object.values(st.court).some(c => c.pid === Sp.sel)) Sp.sel = null;
     h += `<div class="spiel"><div>${scoreboardHTML(m)}
       <div class="meta"><span>Auszeiten ${esc(S.team.name)} <span class="dots">${[0, 1].map(i => `<i class="${i < st.toU ? 'f' : ''}"></i>`).join('')}</span></span><span>Gegner <span class="dots">${[0, 1].map(i => `<i class="${i < st.toT ? 'f' : ''}"></i>`).join('')}</span></span><span>Wechsel ${st.subs}/6</span>${m.sets.some(x => x.done) ? `<span>Satzergebnisse: ${m.sets.map((x, i) => x.done ? (() => { const q = Core.setState(m, i); return q.us + ':' + q.them; })() : null).filter(Boolean).join(' · ')}</span>` : ''}</div>
       ${courtHTML(m, st, hi)}
       <div class="row" style="margin-top:10px"><button class="btn" data-a="undo">Rückgängig</button><button class="btn" data-a="to" data-v="us" ${st.toU >= 2 ? 'disabled' : ''}>Auszeit wir</button><button class="btn" data-a="to" data-v="them" ${st.toT >= 2 ? 'disabled' : ''}>Auszeit Gegner</button><button class="btn" data-a="sub">Wechsel</button>
-      <button class="btn" data-a="gotk" data-k="${st.laeufer}" data-s="${st.serving === 'us' ? 'aufschlag' : 'annahme'}">Läufer ${st.laeufer} in der Taktik</button><button class="btn ghost" data-a="m-end">Spiel abschließen</button></div></div>
+      ${st.laeufer ? `<button class="btn" data-a="gotk" data-k="${st.laeufer}" data-s="${st.serving === 'us' ? 'aufschlag' : 'annahme'}">Läufer ${st.laeufer} in der Taktik</button>` : ''}<button class="btn ghost" data-a="m-end">Spiel abschließen</button></div></div>
       <div class="acts">${actionsHTML(m, st, ph)}<div class="card"><p class="cap">Satz ${si + 1} – Verlauf</p>${logHTML(m)}</div></div></div>`;
     return h;
   }
@@ -1654,6 +1740,7 @@ const Board = (() => {
     const m = curMatch(); const el = $('#v-spiel');
     el.innerHTML = m ? matchHTML(m) : listHTML();
     const log = $('#log'); if (log) log.scrollTop = log.scrollHeight;
+    bindLineup();
   }
   async function doSub(m) {
     const si = m.sets.length - 1, st = Core.setState(m, si), set = m.sets[si];
@@ -1667,7 +1754,7 @@ const Board = (() => {
     if (!bench.length) { toast('Keine Spieler auf der Bank.'); return; }
     const r2 = await dialog('Wechsel – wer kommt rein?', `<div class="pick">${bench.map(p => `<button class="btn" data-pick="${esc(p.id)}">#${esc(p.nr)} ${esc(p.name)}<br><small>${esc(POS_NAMES[p.pos] || p.pos)}</small></button>`).join('')}</div>`, [{ t: 'Abbrechen', v: null, cls: 'ghost' }]);
     if (!r2 || !r2.pick) return;
-    set.ev.push({ t: 'sub', slot, p: r2.pick });
+    set.ev.push({ t: 'sub', slot, p: r2.pick, role: posOfPlayer(r2.pick, m) });
     persist('m_' + m.id); renderSpiel(); toast('Wechsel erfasst');
   }
 
@@ -1787,16 +1874,13 @@ const Board = (() => {
   // ======================= TEAM =======================
   function renderTeam() {
     const t = S.team, cfg = t.cfg;
-    const opts = (sel, pos) => `<option value="">–</option>` + t.players.slice().sort((a, b) => (a.pos === pos ? 0 : 1) - (b.pos === pos ? 0 : 1)).map(p => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>#${esc(p.nr)} ${esc(p.name)} (${esc(p.pos)})</option>`).join('');
-    const roleSel = [['Z', 'Zuspieler', 'Z'], ['D', 'Diagonal', 'D'], ['A1', 'Außen 1', 'A'], ['A2', 'Außen 2', 'A'], ['M1', 'Mitte 1', 'M'], ['M2', 'Mitte 2', 'M'], ['L', 'Libero', 'L']];
-    let h = `<div class="team"><div class="card"><h2 style="font-size:28px">Kader</h2>${t.sample ? '<p class="hint" style="margin-top:4px">Beispielkader – trage hier dein Team ein.</p>' : ''}
+    let h = `<div class="team"><div class="card"><h2 style="font-size:28px">Kader</h2><p class="hint" style="margin-top:4px">${t.sample ? 'Beispielkader – trage hier dein Team ein. ' : ''}Die Position bestimmt am Spieltag den Läufer, den Libero-Wechsel und die Annahme-Markierung. Die Aufstellung legst du für jeden Satz neu fest.</p>
       <label class="f" style="margin-top:10px"><span>Teamname</span><input type="text" maxlength="40" data-f="tname" value="${esc(t.name)}"></label>
       <p class="cap">Spieler</p><div class="roster"><div class="prow hint"><span>Nr.</span><span>Name</span><span>Position</span><span></span></div>`;
     for (const p of t.players) h += `<div class="prow"><input type="text" inputmode="numeric" maxlength="3" aria-label="Rückennummer" data-f="pnr" data-v="${esc(p.id)}" value="${esc(p.nr)}"><input type="text" maxlength="30" aria-label="Name" data-f="pname" data-v="${esc(p.id)}" value="${esc(p.name)}">
       <select aria-label="Position" data-f="ppos" data-v="${esc(p.id)}">${Object.keys(POS_NAMES).map(k => `<option value="${k}" ${p.pos === k ? 'selected' : ''}>${POS_NAMES[k]}</option>`).join('')}</select><button class="btn sm dang" data-a="pdel" data-v="${esc(p.id)}" aria-label="Spieler entfernen">✕</button></div>`;
     h += `</div><button class="btn" style="margin-top:10px" data-a="padd">+ Spieler hinzufügen</button></div>
-      <div style="display:grid;gap:12px"><div class="card"><h2 style="font-size:28px">Stammaufstellung</h2><p class="hint" style="margin-top:4px">Reihenfolge im Läufersystem: Zuspieler → Außen 1 → Mitte 1 → Diagonal → Außen 2 → Mitte 2. Daraus entsteht der Vorschlag für die Satzaufstellung am Spieltag.</p>
-      <div class="lu7" style="margin-top:10px">${roleSel.map(([r, n, pos]) => `<label class="f"><span>${n}</span><select data-f="lu" data-v="${r}">${opts(t.lineup[r], pos)}</select></label>`).join('')}</div></div>
+      <div style="display:grid;gap:12px">
       <div class="card"><h2 style="font-size:28px">Spielregeln</h2><div class="grid2" style="margin-top:10px">
       <label class="f"><span>Netzhöhe (m)</span><input type="number" step="0.01" min="1.8" max="2.6" data-f="neth" value="${cfg.netH}"></label>
       <label class="f"><span>Gewinnsätze</span><select data-f="win"><option value="3" ${cfg.win === 3 ? 'selected' : ''}>3 (bis zu 5 Sätze)</option><option value="2" ${cfg.win === 2 ? 'selected' : ''}>2 (bis zu 3 Sätze)</option></select></label>
@@ -1887,14 +1971,16 @@ const Board = (() => {
       const set = m.sets[m.sets.length - 1]; if (set && !set.done && !set.ev.length && !set.cur) m.sets.pop();
       const sw = Core.setsWon(m); m.done = true; m.winner = sw.us >= sw.them ? 'us' : 'them'; persist('m_' + m.id); renderSpiel();
     },
-    'su-k': b => { reorderLineup(Sp.setup, +b.dataset.v); renderSpiel(); },
+    'lu-slot': b => { const su = Sp.setup; if (su && su.sel) luPlace(su.sel, luFrom(su.sel), b.dataset.v); },
+    'su-copy': () => { const m = curMatch(), su = Sp.setup; if (!m || !su) return; const prev = m.sets[m.sets.length - 1]; su.lineup = prev.lineup.slice(); su.libero = prev.libero || null; su.sel = null; renderSpiel(); },
+    'su-clear': () => { const su = Sp.setup; if (!su) return; su.lineup = [null, null, null, null, null, null]; su.libero = null; su.sel = null; renderSpiel(); },
     'su-s': b => { Sp.setup.serve = b.dataset.v; renderSpiel(); },
     'su-go': () => {
       const m = curMatch(), su = Sp.setup; if (!m || !su) return;
       if (su.lineup.some(x => !x)) return toast('Bitte alle sechs Positionen besetzen.');
       if (new Set(su.lineup).size !== 6) return toast('Ein Spieler steht doppelt in der Aufstellung.');
       if (su.libero && su.lineup.includes(su.libero)) return toast('Der Libero darf nicht in der Startaufstellung stehen.');
-      Core.startSet(m, { k0: su.k0, lineup: su.lineup, libero: su.libero || null, serve: su.serve });
+      Core.startSet(m, { lineup: su.lineup, roles: su.lineup.map(id => posOfPlayer(id, m)), libero: su.libero || null, serve: su.serve });
       Sp.setup = null; Sp.sel = null; persist('m_' + m.id); renderSpiel();
     },
     tile: b => { Sp.sel = Sp.sel === b.dataset.v ? null : b.dataset.v; renderSpiel(); },
@@ -1929,7 +2015,6 @@ const Board = (() => {
       const p = S.team.players.find(x => x.id === b.dataset.v); if (!p) return;
       if (!await confirmBox('Spieler entfernen', `#${p.nr} ${p.name} wird aus dem Kader entfernt. Bisherige Statistiken bleiben erhalten.`, 'Entfernen')) return;
       S.team.players = S.team.players.filter(x => x.id !== p.id);
-      for (const r in S.team.lineup) if (S.team.lineup[r] === p.id) S.team.lineup[r] = null;
       S.team.sample = false; persist('team'); renderTeam();
     },
     neth: b => { S.team.cfg.netH = +b.dataset.v; persist('team'); renderTeam(); },
@@ -1954,12 +2039,9 @@ const Board = (() => {
     const el = e.target, f = el.dataset && el.dataset.f; if (!f) return;
     if (f === 'ballh') { T.dirty = true; renderTkSide(); }
     else if (f === 'ppos') { const p = S.team.players.find(x => x.id === el.dataset.v); if (p) { p.pos = el.value; persist('team'); } }
-    else if (f === 'lu') { S.team.lineup[el.dataset.v] = el.value || null; persist('team'); }
     else if (f === 'neth') { const v = parseFloat(String(el.value).replace(',', '.')); if (v >= 1.8 && v <= 2.6) { S.team.cfg.netH = Math.round(v * 100) / 100; persist('team'); } }
     else if (f === 'win') { S.team.cfg.win = +el.value; persist('team'); }
     else if (f === 'pts' || f === 'tie') { const v = Math.max(5, Math.min(40, +el.value || 25)); S.team.cfg[f] = v; persist('team'); }
-    else if (f === 'su-p') { Sp.setup.lineup[+el.dataset.v] = el.value || null; }
-    else if (f === 'su-l') { Sp.setup.libero = el.value || null; }
     else if (f === 'scope') { UI.stScope = el.value; saveUI(); renderStats(); }
     else if (f === 'trm') { UI.trMet = el.value; saveUI(); renderStats(); }
     else if (f === 'trw') { UI.trWho = el.value; saveUI(); renderStats(); }
