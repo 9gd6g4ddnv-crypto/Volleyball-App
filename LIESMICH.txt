@@ -1,0 +1,12 @@
+Netzkante – Offline-Version für das iPad
+
+1. Auf github.com ein kostenloses Konto anlegen (falls noch keins da ist).
+2. Neues Repository erstellen, z. B. "netzkante" (Public).
+3. "Add file" > "Upload files": alle Dateien aus diesem Ordner hochladen und bestätigen.
+4. Settings > Pages > Branch "main", Ordner "/ (root)" > Save. Nach ca. 1 Minute ist die App unter
+   https://DEINNAME.github.io/netzkante/ erreichbar.
+5. Auf dem iPad in Safari öffnen > Teilen > "Zum Home-Bildschirm".
+6. Einmal mit Internet öffnen – danach startet die App auch ohne Netz.
+
+Die Daten bleiben auf dem iPad. Mit "Team > Backup speichern / Backup laden" überträgst du
+Kader, Spielzüge und Spieltage zwischen dieser Version und der Version in Claude.
